@@ -1862,6 +1862,28 @@ describe('MnemonWorkbench', () => {
     } finally { disposeStyles() }
   })
 
+  it.each([1114, 520])('wraps the Documents reader header text instead of squeezing Edit and Delete at %ipx', async width => {
+    const disposeStyles = installClientFrameStyles(width)
+    try {
+      const { connection } = createConnection()
+      render(<MnemonWorkbench connection={connection} settingsScope={settingsScope} sessionId="session-1" />)
+      await waitFor(() => expect(screen.getByText('已连接')).toBeTruthy())
+      await selectWorkspaceTab('项目档案')
+      const reader = await screen.findByRole('region', { name: '档案阅读器' })
+      const edit = await within(reader).findByRole('button', { name: '编辑' })
+      const actions = edit.parentElement!
+      expect(within(actions).getByRole('button', { name: '删除' }).parentElement).toBe(actions)
+      const header = actions.closest('header')!
+      const text = header.firstElementChild as HTMLElement
+      const actionStyle = getComputedStyle(actions)
+      expect([actionStyle.flexGrow, actionStyle.flexShrink, actionStyle.flexBasis]).toEqual(['0', '0', 'auto'])
+      expect(getComputedStyle(text).minWidth).toBe('0')
+      for (const line of [within(header).getByRole('heading', { level: 3 }), header.querySelector('p')!]) expect(getComputedStyle(line).overflowWrap).toBe('anywhere')
+      expect(getComputedStyle(header).flexDirection).toBe(width <= 520 ? 'column' : '')
+      expect(actionStyle.width).toBe(width <= 520 ? '100%' : '')
+    } finally { disposeStyles() }
+  })
+
   it('resets the shared canvas scroll position when switching pages', async () => {
     const { connection } = createConnection()
     render(<div data-testid="dsh-host-scrollport"><div data-testid="peer-plugin-scrollport" /><MnemonWorkbench connection={connection} settingsScope={settingsScope} sessionId="session-1" /></div>)
